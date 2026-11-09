@@ -1,0 +1,52 @@
+# =============================================================================
+# ROS 2 / Colcon Build Artifacts (gerados localmente por `colcon build`)
+# Contêm symlinks e caminhos absolutos específicos de cada computador
+# =============================================================================
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+build/
+install/
+log/
+
+# =============================================================================
+# Cache e Assets 3D descarregados pelo script tools/fetch_assets.py
+# (Para regenerar noutro PC: python3 tools/fetch_assets.py --world all --robot holonomic --output ros2_ws/src/trsa_warehouse/assets)
+# =============================================================================
+.download-cache/
+ros2_ws/src/trsa_warehouse/assets/*
+!ros2_ws/src/trsa_warehouse/assets/.gitkeep
+
+# =============================================================================
+# Ficheiros temporários de Python
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# =============================================================================
+# Metadados temporários do Windows / WSL e Sistema Operativo
+# =============================================================================
+*:Zone.Identifier
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+*.bak
+*.tmp
+
+# =============================================================================
+# Ficheiros temporários de ferramentas ROS 2 (tf2_tools view_frames, logs, etc.)
+# =============================================================================
+frames*.pdf
+frames*.gv
+*.log
+
+# =============================================================================
+# Configurações locais de IDEs / Editores
+# =============================================================================
+.vscode/
+.idea/
