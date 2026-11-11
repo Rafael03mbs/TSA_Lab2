@@ -1,0 +1,10 @@
+# Rota de 4 waypoints no frame map (metros / radianos), escolhidos em espaco livre
+# do mapa data/maps/warehouse_map.yaml e verificados com Nav2 (goal SUCCEEDED).
+# Nota: no lado esquerdo evita-se x in [-6.89, -4.79] (sob a estante ShelfF_01),
+# cuja malha de colisao no Gazebo tem paredes transversais invisiveis ao LiDAR 2D.
+frame_id: map
+waypoints:
+  - {x: -3.50, y: -7.50, yaw: 1.571}
+  - {x: -3.50, y: 6.50, yaw: 0.067}
+  - {x: 0.84, y: 6.79, yaw: -1.215}
+  - {x: 5.78, y: -6.51, yaw: 2.382}

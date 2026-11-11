@@ -351,10 +351,10 @@ Para trabalharmos de forma organizada, segura e incremental (validando cada etap
 ---
 
 ### 3.2 Checklist face à Grelha de Avaliação (20 Valores)
-- [ ] **Workspace ROS, interfaces e TF (2 val.)**: Ambiente configurado, árvore TF compreendida e validada por `validate_model` e `check`.
-- [ ] **Mapeamento e mapa gravado (3 val.)**: `slam.yaml` + `mapping.launch.py` funcionais; mapa limpo e completo em `data/maps/` validado por `validate_map`.
-- [ ] **Configuração AMCL e Nav2 (4 val.)**: `amcl.yaml`, `nav2.yaml`, `localization.launch.py`, `navigation.launch.py` completos; cadeia `cmd_vel_nav -> cmd_vel_smoothed -> /cmd_vel` via `collision_monitor`; `nav_check` passa com 0 problemas.
-- [ ] **Fusão EKF e propriedade de odometria (4 val.)**: `ekf.yaml` (2D, twist das rodas + gyro Z da IMU, sem orientação absoluta e sem ground truth), `fusion.launch.py` e `bringup.launch.py` suportando os 3 modos sem conflitos de TF.
-- [ ] **Quatro experiências controladas E1–E4 (4 val.)**: Diretórios de resultados em `data/results/` e `data/fusion/` com YAMLs arquivados, JSONs de ação, CSVs de erro e ROS bags.
-- [ ] **Cliente de ação de rota, cancelamento e paragem (2 val.)**: `route_client.py` completo (`make_goal`, `navigate`, `execute_route`, `cancel_and_stop`), interrompendo no primeiro erro e garantindo paragem física em `/cmd_vel`.
-- [ ] **Reprodutibilidade, Análise e Qualidade (1 val.)**: `RUNME.md` claro, `trsa_warehouse` intacto e relatório técnico conciso com gráficos e análise crítica de falhas.
+- [x] **Workspace ROS, interfaces e TF (2 val.)**: Ambiente configurado, árvore TF compreendida e validada por `validate_model` e `check`.
+- [x] **Mapeamento e mapa gravado (3 val.)**: `slam.yaml` + `mapping.launch.py` funcionais; mapa limpo e completo em `data/maps/` validado por `validate_map`.
+- [x] **Configuração AMCL e Nav2 (4 val.)**: `amcl.yaml`, `nav2.yaml`, `localization.launch.py`, `navigation.launch.py` completos; cadeia `cmd_vel_nav -> cmd_vel_smoothed -> /cmd_vel` via `collision_monitor`; `nav_check` passa com 0 problemas.
+- [x] **Fusão EKF e propriedade de odometria (4 val.)**: `ekf.yaml` (2D, twist das rodas + gyro Z da IMU, sem orientação absoluta e sem ground truth), `fusion.launch.py` e `bringup.launch.py` suportando os 3 modos sem conflitos de TF.
+- [x] **Quatro experiências controladas E1–E4 (4 val.)**: Diretórios de resultados em `data/results/` e `data/fusion/` com YAMLs arquivados, JSONs de ação, CSVs de erro e ROS bags.
+- [x] **Cliente de ação de rota, cancelamento e paragem (2 val.)**: `route_client.py` completo (`make_goal`, `navigate`, `execute_route`, `cancel_and_stop`), interrompendo no primeiro erro e garantindo paragem física em `/cmd_vel`.
+- [x] **Reprodutibilidade, Análise e Qualidade (1 val.)**: `RUNME.md` claro, `trsa_warehouse` intacto e relatório técnico conciso com gráficos e análise crítica de falhas.

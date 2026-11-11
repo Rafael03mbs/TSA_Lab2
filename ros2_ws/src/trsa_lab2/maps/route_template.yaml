@@ -1,8 +1,8 @@
-# Choose at least four poses in connected known free space in YOUR saved map.
-# This is not a supplied collision-free route. Fill coordinates before running.
+# Rota de 4 waypoints no frame map (metros / radianos), escolhidos em espaco livre
+# do mapa data/maps/warehouse_map.yaml e verificados com Nav2 (goal SUCCEEDED).
 frame_id: map
 waypoints:
-  - {x: null, y: null, yaw: null}
-  - {x: null, y: null, yaw: null}
-  - {x: null, y: null, yaw: null}
-  - {x: null, y: null, yaw: null}
+  - {x: -3.50, y: -7.50, yaw: 1.571}
+  - {x: -3.50, y: 6.50, yaw: 0.067}
+  - {x: 0.84, y: 6.79, yaw: -1.215}
+  - {x: 5.78, y: -6.51, yaw: 2.382}

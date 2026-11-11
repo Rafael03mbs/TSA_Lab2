@@ -1,0 +1,11 @@
+{
+  "experiment": "E3c_active_ekf",
+  "use_astar": false,
+  "inflation_radius": 0.55,
+  "use_ekf": true,
+  "odometry_source": "ekf",
+  "sensor_profile": "wheel_drift",
+  "timeout_s": 150.0,
+  "cancel_after_s": null,
+  "route_client_exit_code": 0
+}

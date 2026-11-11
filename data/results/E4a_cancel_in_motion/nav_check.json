@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "revision": "lab2-2026.6",
+  "stage": "navigation",
+  "wall_elapsed_s": 3.8,
+  "lifecycle": {
+    "controller_server": "active",
+    "bt_navigator": "active",
+    "behavior_server": "active",
+    "waypoint_follower": "active",
+    "collision_monitor": "active",
+    "smoother_server": "active",
+    "planner_server": "active",
+    "velocity_smoother": "active"
+  },
+  "messages_received": {
+    "/clock": 163,
+    "/wheel/odom": 17,
+    "/odom": 31,
+    "/imu/data": 17,
+    "/scan": 3,
+    "/map": 1
+  },
+  "problems": []
+}

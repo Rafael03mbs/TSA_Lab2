@@ -1,0 +1,11 @@
+{
+  "experiment": "E1b_astar",
+  "use_astar": true,
+  "inflation_radius": 0.55,
+  "use_ekf": false,
+  "odometry_source": "wheel",
+  "sensor_profile": "nominal",
+  "timeout_s": 150.0,
+  "cancel_after_s": null,
+  "route_client_exit_code": 0
+}

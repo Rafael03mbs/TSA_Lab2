@@ -1,0 +1,99 @@
+{
+  "route": "/home/rafael/TRSA_Lab2/data/results/E1b_astar/route.yaml",
+  "timeout_s": 150.0,
+  "cancel_after_s": null,
+  "success": true,
+  "completed_waypoints": 4,
+  "total_waypoints": 4,
+  "records": [
+    {
+      "waypoint": {
+        "x": -3.5,
+        "y": -7.5,
+        "yaw": 1.571
+      },
+      "start_sim_s": 33.522000000000006,
+      "start_wall_s": 1794410518.1780002,
+      "accepted": true,
+      "status_code": 4,
+      "status": "SUCCEEDED",
+      "outcome": "succeeded",
+      "success": true,
+      "accepted_sim_s": 33.522000000000006,
+      "error_code": 0,
+      "error_msg": "",
+      "end_sim_s": 77.286,
+      "end_wall_s": 1794410562.1203737,
+      "duration_sim_s": 43.763999999999996,
+      "duration_wall_s": 43.942373514175415,
+      "index": 1
+    },
+    {
+      "waypoint": {
+        "x": -3.5,
+        "y": 6.5,
+        "yaw": 0.067
+      },
+      "start_sim_s": 77.286,
+      "start_wall_s": 1794410562.1214464,
+      "accepted": true,
+      "status_code": 4,
+      "status": "SUCCEEDED",
+      "outcome": "succeeded",
+      "success": true,
+      "accepted_sim_s": 77.286,
+      "error_code": 0,
+      "error_msg": "",
+      "end_sim_s": 125.85400000000001,
+      "end_wall_s": 1794410610.8728364,
+      "duration_sim_s": 48.56800000000001,
+      "duration_wall_s": 48.75138998031616,
+      "index": 2
+    },
+    {
+      "waypoint": {
+        "x": 0.84,
+        "y": 6.79,
+        "yaw": -1.215
+      },
+      "start_sim_s": 125.85400000000001,
+      "start_wall_s": 1794410610.8736002,
+      "accepted": true,
+      "status_code": 4,
+      "status": "SUCCEEDED",
+      "outcome": "succeeded",
+      "success": true,
+      "accepted_sim_s": 125.85400000000001,
+      "error_code": 0,
+      "error_msg": "",
+      "end_sim_s": 143.048,
+      "end_wall_s": 1794410628.975342,
+      "duration_sim_s": 17.19399999999999,
+      "duration_wall_s": 18.101741790771484,
+      "index": 3
+    },
+    {
+      "waypoint": {
+        "x": 5.78,
+        "y": -6.51,
+        "yaw": 2.382
+      },
+      "start_sim_s": 143.048,
+      "start_wall_s": 1794410628.9768977,
+      "accepted": true,
+      "status_code": 4,
+      "status": "SUCCEEDED",
+      "outcome": "succeeded",
+      "success": true,
+      "accepted_sim_s": 143.048,
+      "error_code": 0,
+      "error_msg": "",
+      "end_sim_s": 203.18400000000003,
+      "end_wall_s": 1794410689.8796718,
+      "duration_sim_s": 60.136000000000024,
+      "duration_wall_s": 60.90277409553528,
+      "index": 4
+    }
+  ],
+  "safety": {}
+}

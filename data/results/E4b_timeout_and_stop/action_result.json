@@ -1,0 +1,61 @@
+{
+  "route": "/home/rafael/TRSA_Lab2/data/results/E4b_timeout_and_stop/route.yaml",
+  "timeout_s": 8.0,
+  "cancel_after_s": null,
+  "success": false,
+  "completed_waypoints": 0,
+  "total_waypoints": 4,
+  "records": [
+    {
+      "waypoint": {
+        "x": -3.5,
+        "y": -7.5,
+        "yaw": 1.571
+      },
+      "start_sim_s": 0.0,
+      "start_wall_s": 1794410133.4193585,
+      "accepted": true,
+      "status_code": 5,
+      "status": "CANCELED",
+      "outcome": "timeout",
+      "success": false,
+      "accepted_sim_s": 33.426,
+      "end_sim_s": 41.752,
+      "end_wall_s": 1794410142.7572038,
+      "duration_sim_s": 41.752,
+      "duration_wall_s": 9.33784532546997,
+      "index": 1
+    }
+  ],
+  "safety": {
+    "cancel_request_sim_s": 41.288000000000004,
+    "cancel_request_wall_s": 1794410142.260261,
+    "odom_velocity_before": [
+      0.3000000000000558,
+      0.0,
+      -0.04488623771975453
+    ],
+    "cmd_vel_before": [
+      0.3,
+      0.0,
+      -0.04488623771954314
+    ],
+    "cancel_return_code": 0,
+    "cancel_response": "ERROR_NONE",
+    "terminal_status_code": 5,
+    "terminal_status": "CANCELED",
+    "stop_verified": true,
+    "odom_velocity_after": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cmd_vel_after": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "stop_sim_s": 41.752,
+    "stop_wall_s": 1794410142.7571857
+  }
+}

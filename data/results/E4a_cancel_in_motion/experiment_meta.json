@@ -1,0 +1,11 @@
+{
+  "experiment": "E4a_cancel_in_motion",
+  "use_astar": false,
+  "inflation_radius": 0.55,
+  "use_ekf": false,
+  "odometry_source": "wheel",
+  "sensor_profile": "nominal",
+  "timeout_s": 150.0,
+  "cancel_after_s": 12.0,
+  "route_client_exit_code": 1
+}

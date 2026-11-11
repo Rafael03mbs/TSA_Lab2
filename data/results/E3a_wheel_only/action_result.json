@@ -1,0 +1,127 @@
+{
+  "route": "/home/rafael/TRSA_Lab2/data/results/E3a_wheel_only/route.yaml",
+  "timeout_s": 150.0,
+  "cancel_after_s": null,
+  "success": false,
+  "completed_waypoints": 3,
+  "total_waypoints": 4,
+  "records": [
+    {
+      "waypoint": {
+        "x": -3.5,
+        "y": -7.5,
+        "yaw": 1.571
+      },
+      "start_sim_s": 32.342,
+      "start_wall_s": 1794411316.4774842,
+      "accepted": true,
+      "status_code": 4,
+      "status": "SUCCEEDED",
+      "outcome": "succeeded",
+      "success": true,
+      "accepted_sim_s": 32.342,
+      "error_code": 0,
+      "error_msg": "",
+      "end_sim_s": 74.71600000000001,
+      "end_wall_s": 1794411359.980605,
+      "duration_sim_s": 42.37400000000001,
+      "duration_wall_s": 43.50312066078186,
+      "index": 1
+    },
+    {
+      "waypoint": {
+        "x": -3.5,
+        "y": 6.5,
+        "yaw": 0.067
+      },
+      "start_sim_s": 74.71600000000001,
+      "start_wall_s": 1794411359.9813879,
+      "accepted": true,
+      "status_code": 4,
+      "status": "SUCCEEDED",
+      "outcome": "succeeded",
+      "success": true,
+      "accepted_sim_s": 74.71600000000001,
+      "error_code": 0,
+      "error_msg": "",
+      "end_sim_s": 124.59200000000001,
+      "end_wall_s": 1794411411.6330407,
+      "duration_sim_s": 49.876000000000005,
+      "duration_wall_s": 51.651652812957764,
+      "index": 2
+    },
+    {
+      "waypoint": {
+        "x": 0.84,
+        "y": 6.79,
+        "yaw": -1.215
+      },
+      "start_sim_s": 124.59200000000001,
+      "start_wall_s": 1794411411.6340055,
+      "accepted": true,
+      "status_code": 4,
+      "status": "SUCCEEDED",
+      "outcome": "succeeded",
+      "success": true,
+      "accepted_sim_s": 124.59200000000001,
+      "error_code": 0,
+      "error_msg": "",
+      "end_sim_s": 141.81400000000002,
+      "end_wall_s": 1794411429.0361905,
+      "duration_sim_s": 17.22200000000001,
+      "duration_wall_s": 17.40218496322632,
+      "index": 3
+    },
+    {
+      "waypoint": {
+        "x": 5.78,
+        "y": -6.51,
+        "yaw": 2.382
+      },
+      "start_sim_s": 141.81400000000002,
+      "start_wall_s": 1794411429.037166,
+      "accepted": true,
+      "status_code": 5,
+      "status": "CANCELED",
+      "outcome": "timeout",
+      "success": false,
+      "accepted_sim_s": 141.81400000000002,
+      "end_sim_s": 289.99600000000004,
+      "end_wall_s": 1794411579.2885213,
+      "duration_sim_s": 148.18200000000002,
+      "duration_wall_s": 150.2513551712036,
+      "index": 4
+    }
+  ],
+  "safety": {
+    "cancel_request_sim_s": 289.74600000000004,
+    "cancel_request_wall_s": 1794411579.0399117,
+    "odom_velocity_before": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cmd_vel_before": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cancel_return_code": 0,
+    "cancel_response": "ERROR_NONE",
+    "terminal_status_code": 5,
+    "terminal_status": "CANCELED",
+    "stop_verified": true,
+    "odom_velocity_after": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "cmd_vel_after": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "stop_sim_s": 289.99600000000004,
+    "stop_wall_s": 1794411579.2884872
+  }
+}
