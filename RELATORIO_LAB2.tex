@@ -8,16 +8,16 @@
 \usepackage[scaled=0.88]{inconsolata}
 \usepackage{microtype}
 \usepackage{setspace}
-\setstretch{1.15}
+\setstretch{1.08}
 
-\usepackage[top=2.0cm,bottom=2.0cm,left=2.1cm,right=2.1cm]{geometry}
+\usepackage[top=1.55cm,bottom=1.55cm,left=1.9cm,right=1.9cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
-\usepackage{titlesec}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[nobottomtitles*]{titlesec}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
 \usepackage{enumitem}
 \usepackage{hyperref}
 
@@ -32,27 +32,28 @@
 }
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{3.5pt}
 \setlength{\emergencystretch}{2em}
-\renewcommand{\arraystretch}{1.2}
+\renewcommand{\arraystretch}{1.15}
 
 \titleformat{\section}
   {\large\bfseries\color{accent}}
   {\thesection.}{0.5em}{}
-\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
 
 \titleformat{\subsection}
   {\normalsize\bfseries\color{accent!85!black}}
   {\thesubsection}{0.5em}{}
-\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
 
-\setlist[itemize]{itemsep=2pt, topsep=2pt, parsep=0pt, leftmargin=1.4em}
-\setlist[enumerate]{itemsep=2pt, topsep=2pt, parsep=0pt, leftmargin=1.5em}
+\setlist[itemize]{itemsep=1.5pt, topsep=1.5pt, parsep=0pt, leftmargin=1.4em}
+\setlist[enumerate]{itemsep=1.5pt, topsep=1.5pt, parsep=0pt, leftmargin=1.5em}
 
 \begin{document}
 
 \begin{center}
-    {\Large\bfseries\color{accent} Relatório do Laboratório 2 --- SLAM, Fusão Sensorial e Navegação com Nav2}\\[5pt]
+    {\Large\bfseries\color{accent} Relatório do Laboratório 2}\\[2pt]
+    {\large\bfseries\color{accent!90!black} SLAM, Fusão Sensorial e Navegação Autónoma com Nav2}\\[5pt]
     {\normalsize Tecnologias para Robótica e Sistemas Autónomos (TRSA 2026/2027) --- FCT NOVA}\\[2pt]
     {\small\color{muted} Rafael (TRSA) \quad|\quad ROS~2 Jazzy + Gazebo Harmonic \quad|\quad Pacotes: \texttt{trsa\_warehouse} e \texttt{trsa\_lab2}}
 \end{center}
@@ -75,7 +76,7 @@ Para que nunca existam dois nós a publicar a mesma transformação ao mesmo tem
     \begin{enumerate}
         \item \textbf{Wheel-only} (\texttt{odometry\_source:=wheel}, \texttt{use\_ekf:=false}): o nó \texttt{wheel\_odom\_interface} republica \texttt{/wheel/odom} em \texttt{/odom} e envia a TF \texttt{odom} $\to$ \texttt{base\_footprint}. O EKF fica desligado.
         \item \textbf{Observer EKF} (\texttt{odometry\_source:=wheel}, \texttt{use\_ekf:=true}): o nó das rodas continua a controlar \texttt{/odom} e a TF local, enquanto o EKF corre em paralelo com \texttt{publish\_tf:=false} a publicar em \texttt{/odometry/filtered} para podermos comparar os dois.
-        \item \textbf{Active EKF} (\texttt{odometry\_source:=ekf}, \texttt{use\_ekf:=true}): desligamos o \texttt{wheel\_odom\_interface} (\texttt{publish\_wheel\_tf:=false}) e o \texttt{ekf\_filter\_node} passa a publicar \texttt{/odom} e a TF \texttt{odom} $\to$ \texttt{base\_footprint} (\texttt{publish\_tf:=true}).
+        \item \textbf{Active EKF} (\texttt{odometry\_source:=ekf}, \texttt{use\_ekf:=true}): desativamos \texttt{wheel\_odom\_interface} com \texttt{publish\_wheel\_tf:=false}, passando o \texttt{ekf\_filter\_node} a publicar \texttt{/odom} e a TF \texttt{odom} $\to$ \texttt{base\_footprint} (\texttt{publish\_tf:=true}).
     \end{enumerate}
 \end{itemize}
 
@@ -101,7 +102,7 @@ A partir deste mapa escolhemos 4 waypoints em espaço livre (\texttt{data/route.
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.42\textwidth]{data/results/plots/map_and_route.png}
+    \includegraphics[width=0.34\textwidth]{data/results/plots/map_and_route.png}
     \caption{Mapa SLAM gravado ($280\times 416$ células) e sequência dos 4 waypoints da rota (\texttt{WP1}--\texttt{WP4}).}
     \label{fig:mapa}
 \end{figure}
@@ -109,7 +110,7 @@ A partir deste mapa escolhemos 4 waypoints em espaço livre (\texttt{data/route.
 \subsection{Localização AMCL, Nav2 e Cadeia de Velocidade}
 \begin{itemize}
     \item \textbf{AMCL (\texttt{config/amcl.yaml}, \texttt{launch/localization.launch.py})}: o ficheiro de launch exige a passagem de \texttt{map:=...} e lança apenas \texttt{map\_server} e \texttt{amcl}. Configurámos o modelo diferencial (\texttt{DifferentialMotionModel}, $\alpha_{1..4}=0.2$), sensor \texttt{likelihood\_field} ($60$ feixes, $[0.1, 20.0]\text{ m}$) e entre $500$ e $2000$ partículas, com pose inicial fixa em $(0, 0, 0)$ para repetir todas as experiências exatamente nas mesmas condições.
-    \item \textbf{Stack Nav2 (\texttt{config/nav2.yaml}, \texttt{launch/navigation.launch.py})}: todos os 8 servidores (\texttt{bt\_navigator}, \texttt{controller\_server}, \texttt{smoother\_server}, \texttt{planner\_server}, \texttt{behavior\_server}, \texttt{waypoint\_follower}, \texttt{velocity\_smoother} e \texttt{collision\_monitor}) ficam no estado \texttt{active}. Escolhemos o controlador \texttt{RegulatedPurePursuitController} ($v_{\text{des}} = 0.30\text{ m/s}$, $L_{\text{lookahead}} = 0.60\text{ m}$, rotação inicial no lugar com $\omega_{\text{rot}} = 0.60\text{ rad/s}$ e redução de velocidade em curva) dentro dos limites de $0.4\text{ m/s}$ e $0.8\text{ rad/s}$.
+    \item \textbf{Stack Nav2 (\texttt{config/nav2.yaml}, \texttt{launch/navigation.launch.py})}: configurámos os 8 servidores da stack (\texttt{bt\_navigator}, \texttt{controller\_server}, \texttt{smoother\_server}, \texttt{planner\_server}, \texttt{behavior\_server}, \texttt{waypoint\_follower}, \texttt{velocity\_smoother} e \texttt{collision\_monitor}), todos ativos. O controlador local \texttt{RegulatedPurePursuitController} foi configurado com $v_{\text{des}} = 0.30\text{ m/s}$, $L_{\text{lookahead}} = 0.60\text{ m}$, rotação inicial no lugar com $\omega_{\text{rot}} = 0.60\text{ rad/s}$ e redução de velocidade em curva, dentro dos limites de $0.4\text{ m/s}$ e $0.8\text{ rad/s}$.
     \item \textbf{Cadeia de comando}: como a bridge do Gazebo espera mensagens \texttt{Twist} não estampilhadas, colocámos \texttt{enable\_stamped\_cmd\_vel: false} em todos os nós e garantimos que o \texttt{collision\_monitor} é o último a publicar em \texttt{/cmd\_vel}:
     \begin{center}\small
         \texttt{controller / behavior} $\xrightarrow{\texttt{cmd\_vel\_nav}}$ \texttt{velocity\_smoother} $\xrightarrow{\texttt{cmd\_vel\_smoothed}}$ \texttt{collision\_monitor} $\xrightarrow{\texttt{/cmd\_vel}}$ \texttt{Gazebo}
@@ -149,7 +150,7 @@ Todos os ensaios começaram na pose inicial $(0,0,0)$ sobre o mesmo mapa e rota,
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.92\textwidth]{data/results/plots/e1_e2_e3_durations.png}
+    \includegraphics[width=0.78\textwidth]{data/results/plots/e1_e2_e3_durations.png}
     \caption{Tempos de navegação por waypoint nas experiências E1, E2 e E3.}
     \label{fig:tempos}
 \end{figure}
@@ -240,13 +241,13 @@ Para testar a robustez do EKF, repetimos a rota nos três modos com o perfil \te
 
 \begin{figure}[!htbp]
     \centering
-    \begin{minipage}[t]{0.44\textwidth}
+    \begin{minipage}[t]{0.38\textwidth}
         \centering
         \includegraphics[width=\textwidth]{data/results/plots/e3_trajectories.png}
         \caption{Trajetória local em \texttt{E3c} ($155\text{ s}$): Ground Truth vs Rodas vs EKF Ativo.}
         \label{fig:e3_traj}
     \end{minipage}\hfill
-    \begin{minipage}[t]{0.53\textwidth}
+    \begin{minipage}[t]{0.47\textwidth}
         \centering
         \includegraphics[width=\textwidth]{data/results/plots/e3_error_time_series.png}
         \caption{Evolução do erro de posição e de orientação (escala logarítmica).}
@@ -270,8 +271,8 @@ Quando fundimos a velocidade linear das rodas com o giroscópio da IMU no EKF, o
 \toprule
 \textbf{Ensaio} & \textbf{Condição} & \textbf{Estado / Resp.} & \textbf{Vel. Antes ($v_x,\omega_z$)} & \textbf{Vel. Após} & \textbf{Paragem} & \textbf{Rota} \\
 \midrule
-\texttt{E4a\_cancel\_in\_motion} & \texttt{-{}-cancel-after 12.0} & \texttt{CANCELED} / \texttt{ERROR\_NONE} & $(0.300,\; +0.022)$ & $(0.0,\; 0.0)$ & \texttt{true} ($0.48\text{ s}$) & Parou (0/4) \\
-\texttt{E4b\_timeout\_and\_stop} & \texttt{-{}-timeout 8.0}       & \texttt{CANCELED} / \texttt{ERROR\_NONE} & $(0.300,\; -0.045)$ & $(0.0,\; 0.0)$ & \texttt{true} ($0.46\text{ s}$) & Parou (0/4) \\
+\texttt{E4a} & \texttt{-{}-cancel-after 12.0} & \texttt{CANCELED} / \texttt{ERROR\_NONE} & $(0.300,\; +0.022)$ & $(0.0,\; 0.0)$ & \texttt{true} ($0.48\text{ s}$) & Parou (0/4) \\
+\texttt{E4b} & \texttt{-{}-timeout 8.0}       & \texttt{CANCELED} / \texttt{ERROR\_NONE} & $(0.300,\; -0.045)$ & $(0.0,\; 0.0)$ & \texttt{true} ($0.46\text{ s}$) & Parou (0/4) \\
 \bottomrule
 \end{tabular}
 \end{table}
