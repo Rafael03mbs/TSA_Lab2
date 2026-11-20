@@ -1,259 +1,288 @@
-\documentclass[10pt,a4paper]{article}
+\documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[portuguese]{babel}
-\usepackage[top=1.5cm,bottom=1.5cm,left=1.6cm,right=1.6cm]{geometry}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[scaled=0.88]{inconsolata}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.15}
+
+\usepackage[top=2.0cm,bottom=2.0cm,left=2.1cm,right=2.1cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
 \usepackage{hyperref}
+
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{muted}{HTML}{4A5568}
 
 \hypersetup{
     colorlinks=true,
-    linkcolor=blue!60!black,
-    urlcolor=blue!60!black,
-    citecolor=blue!60!black
+    linkcolor=accent,
+    urlcolor=accent,
+    citecolor=accent
 }
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3pt}
-\renewcommand{\arraystretch}{1.12}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.2}
 
-\makeatletter
-\renewcommand{\section}{\@startsection{section}{1}{\z@}%
-  {-1.8ex \@plus -0.5ex \@minus -0.2ex}%
-  {0.8ex \@plus 0.2ex}%
-  {\normalfont\large\bfseries}}
-\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
-  {-1.3ex \@plus -0.3ex \@minus -0.2ex}%
-  {0.5ex \@plus 0.1ex}%
-  {\normalfont\normalsize\bfseries}}
-\makeatother
+\titleformat{\section}
+  {\large\bfseries\color{accent}}
+  {\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{accent!85!black}}
+  {\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+\setlist[itemize]{itemsep=2pt, topsep=2pt, parsep=0pt, leftmargin=1.4em}
+\setlist[enumerate]{itemsep=2pt, topsep=2pt, parsep=0pt, leftmargin=1.5em}
 
 \begin{document}
 
 \begin{center}
-    {\Large \textbf{Relat\'{o}rio T\'{e}cnico --- Laborat\'{o}rio 2: SLAM, Fus\~{a}o Sensorial EKF e Navega\c{c}\~{a}o Aut\'{o}noma com Nav2}}\\[4pt]
-    {\normalsize Tecnologias para Rob\'{o}tica e Sistemas Aut\'{o}nomos (TRSA 2026/2027) --- FCT NOVA}\\
-    {\small Ambiente: ROS~2 Jazzy Jalisco + Gazebo Sim (Harmonic) \quad|\quad Pacotes: \texttt{trsa\_warehouse} (fornecido) e \texttt{trsa\_lab2} (implementado)}
+    {\Large\bfseries\color{accent} Relatório do Laboratório 2 --- SLAM, Fusão Sensorial e Navegação com Nav2}\\[5pt]
+    {\normalsize Tecnologias para Robótica e Sistemas Autónomos (TRSA 2026/2027) --- FCT NOVA}\\[2pt]
+    {\small\color{muted} Rafael (TRSA) \quad|\quad ROS~2 Jazzy + Gazebo Harmonic \quad|\quad Pacotes: \texttt{trsa\_warehouse} e \texttt{trsa\_lab2}}
 \end{center}
 \vspace{-4pt}
-\hrule
-\vspace{4pt}
+{\color{accent}\hrule height 1pt}
+\vspace{6pt}
 
-\section{Arquitetura de Referenciais (TF), Interfaces ROS~2 e Geometria do Rob\^{o}}
+\section{Organização dos Referenciais, Odometria e Geometria do Robô}
 
-\subsection{Hierarquia Espacial (REP-105) e Propriedade de Odometria}
-A arquitetura de referenciais do sistema cumpre estritamente a norma \textbf{REP-105}, estruturando-se na cadeia:
-\begin{equation}
-\resizebox{0.92\textwidth}{!}{$\displaystyle
-\texttt{map} \xrightarrow{\text{SLAM ou AMCL}} \texttt{odom} \xrightarrow{\text{Wheel ou EKF}} \texttt{base\_footprint} \xrightarrow{\text{RSP}} \texttt{base\_link} \xrightarrow{\text{RSP}} \{\texttt{laser\_frame},\; \texttt{imu\_link},\; \texttt{wheel\_links},\; \texttt{platform\_link}\}
-$}
-\label{eq:tf_tree}
-\end{equation}
-Para evitar conflitos na \'{a}rvore TF (validados automaticamente por \texttt{ros2 run trsa\_warehouse nav\_check}), garante-se em todos os ficheiros de lan\c{c}amento a propriedade exclusiva de cada transforma\c{c}\~{a}o:
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item \textbf{Alinhamento Global ($\texttt{map} \to \texttt{odom}$)}: publicado exclusivamente pelo \texttt{slam\_toolbox} durante o mapeamento online (\texttt{mode:=mapping}) ou pelo \texttt{amcl} durante a localiza\c{c}\~{a}o sobre o mapa est\'{a}tico (\texttt{mode:=localization}), nunca coexistindo ambos os n\'{o}s.
-    \item \textbf{Odometria Local ($\texttt{odom} \to \texttt{base\_footprint}$) e T\'{o}pico \texttt{/odom}}: controlada pelos argumentos \texttt{odometry\_source} e \texttt{use\_ekf} no \texttt{bringup.launch.py} segundo tr\^{e}s modos mutuamente consistentes:
-    \begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-        \item \textbf{Wheel-only} (\texttt{odometry\_source:=wheel, use\_ekf:=false}): o n\'{o} \texttt{wheel\_odom\_interface} (\texttt{publish\_wheel\_tf:=true}) republica \texttt{/wheel/odom} em \texttt{/odom} e emite a TF $\texttt{odom} \to \texttt{base\_footprint}$; o filtro EKF n\~{a}o \'{e} iniciado.
-        \item \textbf{Observer EKF} (\texttt{odometry\_source:=wheel, use\_ekf:=true}): o \texttt{wheel\_odom\_interface} mant\'{e}m a propriedade de \texttt{/odom} e da TF local, enquanto o \texttt{ekf\_filter\_node} corre em paralelo com \texttt{publish\_tf:=false}, publicando a estimativa fundida em \texttt{/odometry/filtered} para avalia\c{c}\~{a}o comparativa.
-        \item \textbf{Active EKF} (\texttt{odometry\_source:=ekf, use\_ekf:=true}): o \texttt{wheel\_odom\_interface} \'{e} desativado (\texttt{publish\_wheel\_tf:=false}) e o \texttt{ekf\_filter\_node} assume em exclusivo a publica\c{c}\~{a}o em \texttt{/odom} e a emiss\~{a}o da TF $\texttt{odom} \to \texttt{base\_footprint}$ (\texttt{publish\_tf:=true}).
+\subsection{Árvore de Transformações (TF) e Modos de Odometria}
+A ligação entre referenciais no sistema está organizada na seguinte cadeia:
+\begin{center}\small
+    \texttt{map} $\xrightarrow{\text{SLAM ou AMCL}}$ \texttt{odom} $\xrightarrow{\text{Rodas ou EKF}}$ \texttt{base\_footprint} $\xrightarrow{\text{RSP}}$ \texttt{base\_link} $\xrightarrow{\text{RSP}}$ \{\texttt{laser\_frame}, \texttt{imu\_link}, \texttt{wheels}, \texttt{platform}\}
+\end{center}
+
+Para que nunca existam dois nós a publicar a mesma transformação ao mesmo tempo (o que é verificado automaticamente com \texttt{ros2 run trsa\_warehouse nav\_check}), separámos as responsabilidades no \texttt{bringup.launch.py}:
+\begin{itemize}
+    \item \textbf{Transformação \texttt{map} $\to$ \texttt{odom}}: é publicada pelo \texttt{slam\_toolbox} durante o mapeamento (\texttt{mode:=mapping}) ou pelo \texttt{amcl} durante a localização no mapa já gravado (\texttt{mode:=localization}). Os dois nunca correm em simultâneo.
+    \item \textbf{Transformação \texttt{odom} $\to$ \texttt{base\_footprint} e tópico \texttt{/odom}}: configurável por \texttt{odometry\_source} e \texttt{use\_ekf} em três modos:
+    \begin{enumerate}
+        \item \textbf{Wheel-only} (\texttt{odometry\_source:=wheel}, \texttt{use\_ekf:=false}): o nó \texttt{wheel\_odom\_interface} republica \texttt{/wheel/odom} em \texttt{/odom} e envia a TF \texttt{odom} $\to$ \texttt{base\_footprint}. O EKF fica desligado.
+        \item \textbf{Observer EKF} (\texttt{odometry\_source:=wheel}, \texttt{use\_ekf:=true}): o nó das rodas continua a controlar \texttt{/odom} e a TF local, enquanto o EKF corre em paralelo com \texttt{publish\_tf:=false} a publicar em \texttt{/odometry/filtered} para podermos comparar os dois.
+        \item \textbf{Active EKF} (\texttt{odometry\_source:=ekf}, \texttt{use\_ekf:=true}): desligamos o \texttt{wheel\_odom\_interface} (\texttt{publish\_wheel\_tf:=false}) e o \texttt{ekf\_filter\_node} passa a publicar \texttt{/odom} e a TF \texttt{odom} $\to$ \texttt{base\_footprint} (\texttt{publish\_tf:=true}).
     \end{enumerate}
 \end{itemize}
 
-\subsection{Geometria do Rob\^{o}, Footprint e Pol\'{i}gono do Collision Monitor}
-Da inspe\c{c}\~{a}o ao gerador do modelo (\texttt{trsa\_warehouse/model.py}), o referencial \texttt{base\_footprint} situa-se no plano do solo sob o eixo diferencial, ligado a \texttt{base\_link} por um \textit{offset} fixo $\Delta = (-0.05,\; 0.0,\; 0.054)\text{ m}$. O corpo principal mede $0.532 \times 0.532 \times 0.188\text{ m}$, a plataforma superior (\texttt{platform\_link}) mede $0.55 \times 0.55 \times 0.04\text{ m}$ e o LiDAR 2D (\texttt{laser\_frame}, $360\text{ amostras}$, $10\text{ Hz}$, alcance $[0.10, 20.0]\text{ m}$) encontra-se montado na frente em $x = +0.275\text{ m}$ relativamente a \texttt{base\_link}. Em conformidade, definiu-se em \texttt{config/nav2.yaml} (para \texttt{local\_costmap} e \texttt{global\_costmap}) o pol\'{i}gono assim\'{e}trico no referencial \texttt{base\_footprint}:
+\subsection{Dimensões do Robô, Footprint e Collision Monitor}
+Ao analisar o código de criação do modelo em \texttt{trsa\_warehouse/model.py}, vimos que o \texttt{base\_footprint} está no solo sob o eixo das rodas, ligado ao \texttt{base\_link} com um desvio fixo de $(-0.05,\; 0.0,\; 0.054)\text{ m}$. A base mede $0.532 \times 0.532\text{ m}$, a plataforma superior mede $0.55 \times 0.55\text{ m}$ e o LiDAR 2D (\texttt{laser\_frame}, 360 feixes a $10\text{ Hz}$, alcance de $0.10$ a $20.0\text{ m}$) está montado à frente em $x = +0.30\text{ m}$ face ao \texttt{base\_link} ($x = +0.25\text{ m}$ face ao \texttt{base\_footprint}).
+
+Com base nestas medidas, definimos nos costmaps local e global (\texttt{config/nav2.yaml}) um footprint retangular no referencial \texttt{base\_footprint} com uma pequena folga de segurança:
 \[
-\texttt{footprint} = \big[[0.30,\; 0.29],\; [0.30,\; -0.29],\; [-0.35,\; -0.29],\; [-0.35,\; 0.29]\big]\text{ m}
+\texttt{footprint} = [[0.30,\; 0.29],\; [0.30,\; -0.29],\; [-0.35,\; -0.29],\; [-0.35,\; 0.29]]\text{ m}
 \]
-No servidor \texttt{collision\_monitor}, configurou-se um pol\'{i}gono de paragem (\texttt{PolygonStop}, \texttt{action\_type: "stop"}, \texttt{min\_points: 4}) ligeiramente mais abrangente \`{a} frente do chassis, $\big[[0.50, 0.38], [0.50, -0.38], [-0.45, -0.38], [-0.45, 0.38]\big]\text{ m}$, alimentado diretamente pelo t\'{o}pico \texttt{/scan}.
+No \texttt{collision\_monitor}, adicionámos uma zona de paragem (\texttt{PolygonStop}, ação \texttt{stop}, \texttt{min\_points: 4}) ligeiramente maior à frente do robô, $[[0.50, 0.38], [0.50, -0.38], [-0.45, -0.38], [-0.45, 0.38]]\text{ m}$, ligada diretamente ao tópico \texttt{/scan}.
 
-\section{Mapeamento Online (SLAM), Localiza\c{c}\~{a}o AMCL, Nav2 e Cliente de Rota}
+\section{Mapeamento, Localização, Nav2 e Cliente de Rota}
 
-\subsection{Mapeamento com \texttt{slam\_toolbox} e Sele\c{c}\~{a}o de Waypoints}
-O mapeamento online ass\'{i}ncrono (\texttt{config/slam.yaml}, \texttt{launch/mapping.launch.py}) foi configurado com resolu\c{c}\~{a}o espacial de $0.05\text{ m/c\'{e}lula}$, alcance m\'{a}ximo de $20.0\text{ m}$, limiares de atualiza\c{c}\~{a}o de $0.2\text{ m}$ / $0.2\text{ rad}$, fecho de ciclos (\texttt{do\_loop\_closing: true}) e otimizador \texttt{CeresSolver}. O mapa final gravado em \texttt{data/maps/warehouse\_map.\{yaml,pgm\}} possui dimens\~{a}o de $\mathbf{280 \times 416}\text{ c\'{e}lulas}$ ($14.0 \times 20.8\text{ m}$, origem em $[-7.070, -10.386, 0]\text{ m}$), contabilizando $93\,569$ c\'{e}lulas livres, $4\,223$ ocupadas e $18\,688$ desconhecidas (validado por \texttt{validate\_map}). Sobre este mapa selecionaram-se 4 waypoints em espa\c{c}o livre (\texttt{data/route.yaml}, Figura~\ref{fig:map_and_durations}a): $\text{WP1}=(-3.50, -7.50, 1.571\text{ rad})$, $\text{WP2}=(-3.50, 6.50, 0.067\text{ rad})$, $\text{WP3}=(0.84, 6.79, -1.215\text{ rad})$ e $\text{WP4}=(5.78, -6.51, 2.382\text{ rad})$.
+\subsection{Mapeamento Online com SLAM Toolbox e Waypoints}
+Para criar o mapa (\texttt{config/slam.yaml}, \texttt{launch/mapping.launch.py}), usámos o \texttt{slam\_toolbox} em modo \texttt{mapping} assíncrono com resolução de $0.05\text{ m/célula}$, alcance máximo de $20.0\text{ m}$, atualização a cada $0.2\text{ m}$ ou $0.2\text{ rad}$ e fecho de ciclos ativo (\texttt{do\_loop\_closing: true}). Depois de conduzir o robô pelos corredores do armazém, gravámos o mapa em \texttt{data/maps/warehouse\_map.\{yaml,pgm\}}, com $280 \times 416$ células ($14.0 \times 20.8\text{ m}$, origem em $[-7.070, -10.386, 0]\text{ m}$), composto por $93\,569$ células livres, $4\,223$ ocupadas e $18\,688$ desconhecidas.
+
+A partir deste mapa escolhemos 4 waypoints em espaço livre (\texttt{data/route.yaml}, Figura~\ref{fig:mapa}):
+\begin{itemize}
+    \item \textbf{WP1}: $(-3.50,\; -7.50,\; 1.571\text{ rad})$ \quad|\quad \textbf{WP2}: $(-3.50,\; 6.50,\; 0.067\text{ rad})$
+    \item \textbf{WP3}: $(0.84,\; 6.79,\; -1.215\text{ rad})$ \quad|\quad \textbf{WP4}: $(5.78,\; -6.51,\; 2.382\text{ rad})$
+\end{itemize}
 
 \begin{figure}[!htbp]
     \centering
-    \begin{minipage}[t]{0.37\textwidth}
-        \centering
-        \includegraphics[width=\textwidth,height=5.0cm,keepaspectratio]{data/results/plots/map_and_route.png}
-        \vspace{-6pt}
-        \caption{\small (a) Mapa SLAM ($280\times 416$) e rota de 4 waypoints (\texttt{WP1}--\texttt{WP4}).}
-        \label{fig:map_and_durations}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.61\textwidth}
-        \centering
-        \includegraphics[width=\textwidth,height=5.0cm,keepaspectratio]{data/results/plots/e1_e2_e3_durations.png}
-        \vspace{-6pt}
-        \caption{\small (b) Compara\c{c}\~{a}o dos tempos de execu\c{c}\~{a}o por waypoint nas experi\^{e}ncias E1, E2 e E3.}
-    \end{minipage}
-    \vspace{-6pt}
+    \includegraphics[width=0.42\textwidth]{data/results/plots/map_and_route.png}
+    \caption{Mapa SLAM gravado ($280\times 416$ células) e sequência dos 4 waypoints da rota (\texttt{WP1}--\texttt{WP4}).}
+    \label{fig:mapa}
 \end{figure}
 
-\subsection{Localiza\c{c}\~{a}o AMCL, Servidores Nav2 e Cadeia de Comando de Velocidade}
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item \textbf{AMCL (\texttt{config/amcl.yaml}, \texttt{launch/localization.launch.py})}: Configurado com \texttt{nav2\_amcl::DifferentialMotionModel} ($\alpha_{1..4} = 0.2$), modelo de sensor \texttt{likelihood\_field} ($60$ feixes, $[0.1, 20.0]\text{ m}$), $[500, 2000]$ part\'{i}culas e inicializa\c{c}\~{a}o determin\'{i}stica na pose de \textit{spawn} (\texttt{set\_initial\_pose: true}, \texttt{initial\_pose: \{x: 0.0, y: 0.0, yaw: 0.0\}}) para garantir condi\c{c}\~{o}es iniciais id\^{e}nticas em todos os ensaios.
-    \item \textbf{Stack Nav2 (\texttt{config/nav2.yaml}, \texttt{launch/navigation.launch.py})}: Configura e ativa todos os 8 servidores exigidos (\texttt{bt\_navigator}, \texttt{controller\_server}, \texttt{smoother\_server}, \texttt{planner\_server}, \texttt{behavior\_server}, \texttt{waypoint\_follower}, \texttt{velocity\_smoother} e \texttt{collision\_monitor}). Para o seguimento de trajet\'{o}ria escolheu-se o \texttt{RegulatedPurePursuitController} ($v_{\text{des}} = 0.30\text{ m/s}$, $L_{\text{lookahead}} = 0.60\text{ m}$, \texttt{use\_rotate\_to\_heading: true} com $\omega_{\text{rot}} = 0.60\text{ rad/s}$ e \texttt{use\_regulated\_linear\_velocity\_scaling: true}), que proporciona trajet\'{o}rias est\'{a}veis em corredores retil\'{i}neos e rota\c{c}\~{o}es no lugar antes de curvas apertadas, respeitando os limites da plataforma ($|v| \le 0.4\text{ m/s}$, $|\omega| \le 0.8\text{ rad/s}$).
-    \item \textbf{Roteamento Direto de Velocidade}: Como a ponte ROS--Gazebo subscreve \texttt{/cmd\_vel} como \texttt{geometry\_msgs/msg/Twist} n\~{a}o estampilhado, definiu-se \texttt{enable\_stamped\_cmd\_vel: false} em todos os servidores e estabeleceu-se o encadeamento:
-    \[
-    \resizebox{0.95\textwidth}{!}{$\displaystyle
-    \texttt{controller\_server / behavior\_server} \xrightarrow{\texttt{cmd\_vel\_nav}} \texttt{velocity\_smoother} \xrightarrow{\texttt{cmd\_vel\_smoothed}} \texttt{collision\_monitor} \xrightarrow{\texttt{/cmd\_vel}} \texttt{Gazebo}
-    $}
-    \]
-    \item \textbf{Cliente de A\c{c}\~{a}o (\texttt{trsa\_lab2/route\_client.py})}: A classe \texttt{StudentRoute} implementa \texttt{make\_goal} (convers\~{a}o de $(x,y,\psi)$ para quaterni\~{a}o no referencial \texttt{map}), \texttt{navigate} (envio ass\'{i}ncrono para \texttt{/navigate\_to\_pose}, distin\c{c}\~{a}o estrita entre aceita\c{c}\~{a}o do \textit{goal} e estado terminal \texttt{STATUS\_SUCCEEDED == 4}, e monitoriza\c{c}\~{a}o de \textit{timeout}), \texttt{execute\_route} (execu\c{c}\~{a}o sequencial que interrompe imediatamente a rota ao primeiro waypoint falhado/cancelado) e \texttt{cancel\_and\_stop} (invoca\c{c}\~{a}o de \texttt{cancel\_goal\_async()}, aguardo de \texttt{STATUS\_CANCELED}, publica\c{c}\~{a}o repetida de \texttt{Twist} nulo em \texttt{/cmd\_vel} e verifica\c{c}\~{a}o em \texttt{/odom} de 5 amostras consecutivas com $|v|,|\omega| < 0.01$).
+\subsection{Localização AMCL, Nav2 e Cadeia de Velocidade}
+\begin{itemize}
+    \item \textbf{AMCL (\texttt{config/amcl.yaml}, \texttt{launch/localization.launch.py})}: o ficheiro de launch exige a passagem de \texttt{map:=...} e lança apenas \texttt{map\_server} e \texttt{amcl}. Configurámos o modelo diferencial (\texttt{DifferentialMotionModel}, $\alpha_{1..4}=0.2$), sensor \texttt{likelihood\_field} ($60$ feixes, $[0.1, 20.0]\text{ m}$) e entre $500$ e $2000$ partículas, com pose inicial fixa em $(0, 0, 0)$ para repetir todas as experiências exatamente nas mesmas condições.
+    \item \textbf{Stack Nav2 (\texttt{config/nav2.yaml}, \texttt{launch/navigation.launch.py})}: todos os 8 servidores (\texttt{bt\_navigator}, \texttt{controller\_server}, \texttt{smoother\_server}, \texttt{planner\_server}, \texttt{behavior\_server}, \texttt{waypoint\_follower}, \texttt{velocity\_smoother} e \texttt{collision\_monitor}) ficam no estado \texttt{active}. Escolhemos o controlador \texttt{RegulatedPurePursuitController} ($v_{\text{des}} = 0.30\text{ m/s}$, $L_{\text{lookahead}} = 0.60\text{ m}$, rotação inicial no lugar com $\omega_{\text{rot}} = 0.60\text{ rad/s}$ e redução de velocidade em curva) dentro dos limites de $0.4\text{ m/s}$ e $0.8\text{ rad/s}$.
+    \item \textbf{Cadeia de comando}: como a bridge do Gazebo espera mensagens \texttt{Twist} não estampilhadas, colocámos \texttt{enable\_stamped\_cmd\_vel: false} em todos os nós e garantimos que o \texttt{collision\_monitor} é o último a publicar em \texttt{/cmd\_vel}:
+    \begin{center}\small
+        \texttt{controller / behavior} $\xrightarrow{\texttt{cmd\_vel\_nav}}$ \texttt{velocity\_smoother} $\xrightarrow{\texttt{cmd\_vel\_smoothed}}$ \texttt{collision\_monitor} $\xrightarrow{\texttt{/cmd\_vel}}$ \texttt{Gazebo}
+    \end{center}
+    \item \textbf{Cliente de rota (\texttt{trsa\_lab2/route\_client.py})}: implementámos na classe \texttt{StudentRoute} os métodos \texttt{make\_goal} (converte yaw para quaternião no referencial \texttt{map}), \texttt{navigate} (envia o pedido para \texttt{/navigate\_to\_pose}, distingue aceitação do resultado final \texttt{STATUS\_SUCCEEDED == 4} e controla timeouts), \texttt{execute\_route} (envia os waypoints um a um e pára logo na primeira falha) e \texttt{cancel\_and\_stop} (cancela a ação ativa no Nav2, envia vários \texttt{Twist} a zero em \texttt{/cmd\_vel} e verifica em \texttt{/odom} 5 amostras seguidas abaixo de $0.01\text{ m/s}$ e $0.01\text{ rad/s}$).
 \end{itemize}
 
-\section{Fus\~{a}o Sensorial EKF 2D (\texttt{robot\_localization}) e M\'{a}scara de Estados}
+\section{Fusão Sensorial com EKF 2D}
 
-O filtro EKF (\texttt{config/ekf.yaml}, \texttt{launch/fusion.launch.py}) opera a $50\text{ Hz}$ com \texttt{two\_d\_mode: true} e \texttt{world\_frame: odom}. A escolha da m\'{a}scara booleana de 15 estados $[x, y, z,\; \phi, \theta, \psi,\; v_x, v_y, v_z,\; \dot{\phi}, \dot{\theta}, \dot{\psi},\; a_x, a_y, a_z]$ baseia-se nas caracter\'{i}sticas f\'{i}sicas dos sensores condicionados pelo \texttt{sensor\_adapter}:
-\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item \textbf{Odometria das Rodas (\texttt{odom0: /wheel/odom})}: A pose $(x,y,\psi)$ presente em \texttt{/wheel/odom} resulta de integra\c{c}\~{a}o morta (\textit{dead-reckoning}), apresentando erros altamente correlacionados no tempo; al\'{e}m disso, sob escorregamento ou vi\'{e}s diferencial (\texttt{wheel\_drift}), a velocidade angular das rodas sofre deriva sistem\'{a}tica ($\sigma_{\omega,\text{wheel}}^2 = 4\times 10^{-4}\text{ rad}^2/\text{s}^2$). Assim, fundem-se \textbf{apenas as velocidades lineares no referencial da base}, $v_x$ ($\sigma_{v_x}^2 = 4\times 10^{-4}\text{ m}^2/\text{s}^2$) e a restri\c{c}\~{a}o lateral n\~{a}o-holon\'{o}mica $v_y = 0$ ($\sigma_{v_y}^2 = 10^{-4}\text{ m}^2/\text{s}^2$):
-    \[
-    \resizebox{0.95\textwidth}{!}{$\displaystyle
-    \texttt{odom0\_config} = [\underbrace{\texttt{false, false, false}}_{x,y,z},\; \underbrace{\texttt{false, false, false}}_{\phi,\theta,\psi},\; \underbrace{\mathbf{\texttt{true, true}}\texttt{, false}}_{v_x,v_y,v_z},\; \underbrace{\texttt{false, false, false}}_{\dot{\phi},\dot{\theta},\dot{\psi}},\; \underbrace{\texttt{false, false, false}}_{a_x,a_y,a_z}]
-    $}
-    \]
-    \item \textbf{IMU Condicionada (\texttt{imu0: /imu/data})}: A orienta\c{c}\~{a}o absoluta encontra-se desativada (\texttt{orientation\_covariance[0] = -1.0}). Funde-se exclusivamente a velocidade angular de guinada $\dot{\psi}$ (\texttt{vyaw}) medida pelo girosc\'{o}pio ($\sigma_{\dot{\psi},\text{imu}}^2 = 9\times 10^{-6}\text{ rad}^2/\text{s}^2$):
-    \[
-    \resizebox{0.95\textwidth}{!}{$\displaystyle
-    \texttt{imu0\_config} = [\underbrace{\texttt{false, false, false}}_{x,y,z},\; \underbrace{\texttt{false, false, false}}_{\phi,\theta,\psi},\; \underbrace{\texttt{false, false, false}}_{v_x,v_y,v_z},\; \underbrace{\texttt{false, false, }\mathbf{\texttt{true}}}_{\dot{\phi},\dot{\theta},\dot{\psi}},\; \underbrace{\texttt{false, false, false}}_{a_x,a_y,a_z}]
-    $}
-    \]
-\end{enumerate}
-O t\'{o}pico \texttt{/ground\_truth/odom} nunca \'{e} inclu\'{i}do no filtro, sendo reservado exclusivamente ao \texttt{fusion\_record}. No \texttt{bringup.launch.py}, o arranque de \texttt{navigation.launch.py} \'{e} condicionado ao fecho com sucesso (\texttt{OnProcessExit}) do verificador \texttt{nav\_check --startup}, garantindo que \texttt{/clock}, \texttt{/scan}, \texttt{/odom}, \texttt{/map} e a cadeia TF est\~{a}o prontos sem recorrer a temporiza\c{c}\~{o}es fixas (\texttt{sleep}).
-
-\section{Resultados e An\'{a}lise das Quatro Experi\^{e}ncias Controladas (Task 5)}
-
-Todos os ensaios foram executados a partir da pose inicial $(0,0,0)$ sobre \texttt{warehouse\_map.yaml} e \texttt{data/route.yaml}, arquivando-se em \texttt{data/results/<ensaio>/} os ficheiros \texttt{nav2.yaml}, \texttt{ekf.yaml}, \texttt{route.yaml}, \texttt{action\_result.json} e a respetiva \texttt{rosbag/} (validada com \texttt{check\_bag}).
-
-\subsection{Experi\^{e}ncia E1 --- Planeador Global \texttt{NavfnPlanner}: Dijkstra vs A*}
+O nó \texttt{ekf\_filter\_node} (\texttt{config/ekf.yaml}, \texttt{launch/fusion.launch.py}) corre a $50\text{ Hz}$ com \texttt{two\_d\_mode: true} e \texttt{world\_frame: odom}. Escolhemos os estados a fundir na máscara booleana (Tabela~\ref{tab:ekf}) tendo em conta as limitações dos sensores:
+\begin{itemize}
+    \item \textbf{Odometria das rodas (\texttt{odom0: /wheel/odom})}: não fundimos a posição integrada $(x, y, \psi)$ porque o cálculo por \textit{dead-reckoning} acumula erro ao longo do tempo, nem a velocidade angular das rodas ($\sigma_{\omega}^2 = 4\times 10^{-4}\text{ rad}^2/\text{s}^2$), pois em cenários de derrapagem ou desvio (\texttt{wheel\_drift}) ela tem viés sistemático. Fundimos apenas as velocidades lineares na base: $v_x$ ($\sigma_{v_x}^2 = 4\times 10^{-4}\text{ m}^2/\text{s}^2$) e a restrição lateral $v_y = 0$ ($\sigma_{v_y}^2 = 10^{-4}\text{ m}^2/\text{s}^2$).
+    \item \textbf{IMU (\texttt{imu0: /imu/data})}: a orientação absoluta da IMU vem desativada (\texttt{orientation\_covariance[0] = -1.0}). Por isso fundimos apenas a velocidade angular $\dot{\psi}$ (\texttt{vyaw}) medida pelo giroscópio ($\sigma_{\dot{\psi}}^2 = 9\times 10^{-6}\text{ rad}^2/\text{s}^2$).
+\end{itemize}
 
 \begin{table}[!htbp]
 \centering
-\small
-\caption{Resultados da Experi\^{e}ncia E1 (\texttt{inflation\_radius = 0.55 m}, odometria \textit{Wheel-only}, perfil \texttt{nominal}).}
-\label{tab:e1}
-\begin{tabular}{lccccccc}
-\hline
-\textbf{Ensaio} & \texttt{use\_astar} & \textbf{WP1 (s)} & \textbf{WP2 (s)} & \textbf{WP3 (s)} & \textbf{WP4 (s)} & \textbf{Tempo Total (s)} & \textbf{Resultado da Rota} \\
-\hline
-\texttt{E1a\_dijkstra} & \texttt{false} & 50.7 & 48.2 & 17.1 & 58.9 & \textbf{174.9 s} & \texttt{4/4 SUCCEEDED} \\
-\texttt{E1b\_astar}    & \texttt{true}  & \textbf{43.8} & 48.6 & 17.2 & 60.1 & \textbf{169.7 s} & \texttt{4/4 SUCCEEDED} \\
-\hline
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Variáveis fundidas no filtro EKF (\texttt{config/ekf.yaml}). Os restantes estados ficam a \texttt{false}.}
+\label{tab:ekf}
+\begin{tabular}{llccccl}
+\toprule
+\textbf{Entrada} & \textbf{Tópico} & \textbf{Posição ($x,y,z$)} & \textbf{Ângulos ($\phi,\theta,\psi$)} & \textbf{Vel. Linear ($v_x,v_y,v_z$)} & \textbf{Vel. Angular ($\dot{\phi},\dot{\theta},\dot{\psi}$)} & \textbf{Acel.} \\
+\midrule
+\texttt{odom0} & \texttt{/wheel/odom} & \texttt{F, F, F} & \texttt{F, F, F} & \textbf{\texttt{T, T}}, \texttt{F} & \texttt{F, F, F} & \texttt{F, F, F} \\
+\texttt{imu0}  & \texttt{/imu/data}   & \texttt{F, F, F} & \texttt{F, F, F} & \texttt{F, F, F} & \texttt{F, F}, \textbf{\texttt{T}} & \texttt{F, F, F} \\
+\bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Interpreta\c{c}\~{a}o}: Ambas as variantes conclu\'{i}ram os 4 waypoints com sucesso (Tabela~\ref{tab:e1}). No segmento inicial $(0,0) \to \text{WP1}$, onde o rob\^{o} tem de sair da zona central contornando blocos de paletes, a heur\'{i}stica direcional do \textbf{A*} (\texttt{use\_astar: true}) orientou a expans\~{a}o do potencial diretamente para sudoeste, produzindo uma curva de sa\'{i}da mais direta e reduzindo o tempo do WP1 em $\mathbf{6.9\text{ s}}$ ($43.8\text{ s}$ vs $50.7\text{ s}$). Nos corredores retil\'{i}neos confinados (WP2 e WP3), o gradiente da fun\c{c}\~{a}o potencial de Dijkstra e A* converge para a mesma linha central do corredor, resultando em tempos de travessia praticamente id\^{e}nticos ($48.2\text{ s}$ vs $48.6\text{ s}$ no WP2; $17.1\text{ s}$ vs $17.2\text{ s}$ no WP3).
+O tópico \texttt{/ground\_truth/odom} nunca entra no EKF, servindo apenas para avaliação com o \texttt{fusion\_record}. Além disso, no \texttt{bringup.launch.py}, o lançamento do Nav2 só arranca depois de o comando \texttt{nav\_check -{}-startup} terminar com sucesso (\texttt{OnProcessExit}), evitando usar pausas fixas (\texttt{sleep}).
 
-\subsection{Experi\^{e}ncia E2 --- Efeito do Raio de Infla\c{c}\~{a}o dos Costmaps (\texttt{0.35 m} vs \texttt{0.55 m} vs \texttt{0.75 m})}
+\section{Resultados das Experiências Controladas (E1 a E4)}
+
+Todos os ensaios começaram na pose inicial $(0,0,0)$ sobre o mesmo mapa e rota, guardando o \texttt{nav2.yaml}, \texttt{ekf.yaml}, \texttt{route.yaml}, \texttt{action\_result.json}, \texttt{nav\_check.json} e o respetivo rosbag em \texttt{data/results/<ensaio>/}. A Figura~\ref{fig:tempos} resume os tempos por waypoint nas experiências E1, E2 e E3.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{data/results/plots/e1_e2_e3_durations.png}
+    \caption{Tempos de navegação por waypoint nas experiências E1, E2 e E3.}
+    \label{fig:tempos}
+\end{figure}
+
+\subsection{E1 --- Planeador Global \texttt{NavfnPlanner}: Dijkstra vs A*}
 
 \begin{table}[!htbp]
 \centering
-\small
-\caption{Resultados da Experi\^{e}ncia E2 variando \texttt{inflation\_radius} em \texttt{local\_costmap} e \texttt{global\_costmap}.}
-\label{tab:e2}
-\resizebox{\textwidth}{!}{%
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Resultados da experiência E1 (\texttt{inflation\_radius = 0.55 m}, odometria das rodas, perfil \texttt{nominal}).}
+\label{tab:e1}
 \begin{tabular}{lccccccc}
-\hline
-\textbf{Ensaio} & \texttt{inflation\_radius} & \textbf{WP1 (s)} & \textbf{WP2 (s)} & \textbf{WP3 (s)} & \textbf{WP4 (s)} & \textbf{Tempo Total (s)} & \textbf{Resultado da Rota} \\
-\hline
-\texttt{E2a\_inflation\_035} & \textbf{0.35 m} & 58.2 & 51.0 & 17.1 & 122.6 (\textit{aborted}) & 248.9 s & \textbf{3/4 (\texttt{WP4 ABORTED})} \\
-\texttt{E1a\_dijkstra} (ref.) & \textbf{0.55 m} & 50.7 & 48.2 & 17.1 & 58.9 & \textbf{174.9 s} & \texttt{4/4 SUCCEEDED} \\
-\texttt{E2b\_inflation\_075} & \textbf{0.75 m} & \textbf{38.0} & \textbf{47.9} & 17.5 & \textbf{59.4} & \textbf{162.8 s} & \texttt{4/4 SUCCEEDED} \\
-\hline
-\end{tabular}%
-}
+\toprule
+\textbf{Ensaio} & \texttt{use\_astar} & \textbf{WP1 (s)} & \textbf{WP2 (s)} & \textbf{WP3 (s)} & \textbf{WP4 (s)} & \textbf{Total (s)} & \textbf{Resultado} \\
+\midrule
+\texttt{E1a\_dijkstra} & \texttt{false} & 50.7 & 48.2 & 17.1 & 58.9 & \textbf{174.9} & \texttt{4/4 SUCCEEDED} \\
+\texttt{E1b\_astar}    & \texttt{true}  & \textbf{43.8} & 48.6 & 17.2 & 60.1 & \textbf{169.7} & \texttt{4/4 SUCCEEDED} \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\textbf{Interpreta\c{c}\~{a}o}:
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item \textbf{Infla\c{c}\~{a}o reduzida (\texttt{0.35 m}, \texttt{E2a})}: Como o raio inscrito do \textit{footprint} \'{e} $\approx 0.29\text{ m}$, um raio de infla\c{c}\~{a}o de $0.35\text{ m}$ deixa apenas $\sim 6\text{ cm}$ de banda de decaimento de custo al\'{e}m do contorno de colis\~{a}o. Consequentemente, o \texttt{NavfnPlanner} gera trajet\'{o}rias globais tangentes aos cantos dos obst\'{a}culos (\textit{low clearance}). No percurso $\text{WP3} \to \text{WP4}$, ao dobrar a esquina das prateleiras direitas, o rob\^{o} aproximou-se excessivamente da parede/estante, ativando a regula\c{c}\~{a}o de proximidade, bloqueios locais e repetidas a\c{c}\~{o}es de recupera\c{c}\~{a}o (\texttt{backup}, \texttt{spin}, limpeza de \textit{costmap}) na \'{a}rvore de comportamento at\'{e} o \texttt{bt\_navigator} abortar o objetivo (\texttt{STATUS\_ABORTED == 6} aos $122.6\text{ s}$).
-    \item \textbf{Infla\c{c}\~{a}o alargada (\texttt{0.75 m}, \texttt{E2b})}: Como os corredores principais t\^{e}m largura $> 2.2\text{ m}$ ($> 2 \times 0.75\text{ m}$), o raio de $0.75\text{ m}$ n\~{a}o fecha nenhuma passagem necess\'{a}ria \`{a} rota, mas cria um potencial repulsivo suave que centra o caminho global a meio dos corredores. Com maior folga lateral, o \texttt{RegulatedPurePursuitController} manteve a velocidade nominal de $0.30\text{ m/s}$ sem desacelera\c{c}\~{o}es por proximidade nem recupera\c{c}\~{o}es, alcan\c{c}ando o menor tempo global de todas as experi\^{e}ncias ($\mathbf{162.8\text{ s}}$, \texttt{4/4 SUCCEEDED}).
-\end{itemize}
+Ambas as configurações completaram os 4 waypoints (Tabela~\ref{tab:e1}). No primeiro troço (sair da zona central até ao WP1 a sudoeste contornando as paletes), o \textbf{A*} (\texttt{use\_astar: true}) guiou a procura diretamente na direção do objetivo e fez uma curva mais curta, poupando $6.9\text{ s}$ ($43.8\text{ s}$ contra $50.7\text{ s}$). Nos corredores estreitos e direitos (WP2 e WP3), tanto Dijkstra como A* seguem praticamente a mesma linha central, dando tempos quase iguais.
 
-\subsection{Experi\^{e}ncia E3 --- Odometria das Rodas vs Fus\~{a}o EKF (Observer e Active) sob \texttt{wheel\_drift}}
-
-Para avaliar o impacto da fus\~{a}o sensorial na deriva local e na estabilidade do Nav2, executaram-se os tr\^{e}s modos de odometria sob o perfil degradado \texttt{sensor\_profile:=wheel\_drift} ($+3\%$ de erro de escala linear nas rodas, vi\'{e}s sistem\'{a}tico de guinada de $+0.03\text{ rad/s}$ durante o movimento e ru\'{i}do acrescido). Paralelamente \`{a} navega\c{c}\~{a}o, o n\'{o} \texttt{fusion\_record} registou $155\text{ s}$ ($\approx 7\,750$ amostras a $50\text{ Hz}$) comparando \texttt{/wheel/odom} e a sa\'{i}da do EKF com \texttt{/ground\_truth/odom} (Tabela~\ref{tab:e3} e Figuras~\ref{fig:e3_traj}--\ref{fig:e3_err}).
+\subsection{E2 --- Efeito do Raio de Inflação (\texttt{0.35 m} vs \texttt{0.55 m} vs \texttt{0.75 m})}
 
 \begin{table}[!htbp]
 \centering
-\small
-\caption{Desempenho de navega\c{c}\~{a}o e m\'{e}tricas SE(2) do \texttt{fusion\_record} na Experi\^{e}ncia E3 (\texttt{sensor\_profile:=wheel\_drift}).}
-\label{tab:e3}
-\resizebox{\textwidth}{!}{%
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Resultados da experiência E2 variando \texttt{inflation\_radius} nos costmaps local e global.}
+\label{tab:e2}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Ensaio} & \textbf{Raio Inflação} & \textbf{WP1 (s)} & \textbf{WP2 (s)} & \textbf{WP3 (s)} & \textbf{WP4 (s)} & \textbf{Total (s)} & \textbf{Resultado} \\
+\midrule
+\texttt{E2a\_inflation\_035} & \textbf{0.35 m} & 58.2 & 51.0 & 17.1 & 122.6 & 248.9 & \textbf{3/4 (WP4 ABORTED)} \\
+\texttt{E1a\_dijkstra} (ref.) & \textbf{0.55 m} & 50.7 & 48.2 & 17.1 & 58.9 & 174.9 & \texttt{4/4 SUCCEEDED} \\
+\texttt{E2b\_inflation\_075} & \textbf{0.75 m} & \textbf{38.0} & \textbf{47.9} & 17.5 & \textbf{59.4} & \textbf{162.8} & \texttt{4/4 SUCCEEDED} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Raio reduzido (\texttt{0.35 m}, E2a)}: como o robô tem cerca de $0.29\text{ m}$ de meia-largura, $0.35\text{ m}$ deixa apenas $\sim 6\text{ cm}$ de margem de decaimento de custo à volta das paredes. O planeador passa a gerar trajetórias mesmo coladas às esquinas. No troço WP3 $\to$ WP4, ao contornar as prateleiras da direita, o robô aproximou-se demasiado da quina, entrou em vários ciclos de recuperação (\texttt{backup}, \texttt{spin}, limpeza de costmaps) e acabou por abortar aos $122.6\text{ s}$ (\texttt{STATUS\_ABORTED}, \texttt{error\_code: 105}). O \texttt{route\_client} parou o ensaio de imediato.
+    \item \textbf{Raio alargado (\texttt{0.75 m}, E2b)}: como os corredores principais têm mais de $2.2\text{ m}$ de largura ($> 2 \times 0.75\text{ m}$), nenhuma passagem ficou bloqueada. Pelo contrário, o custo de inflação empurrou o caminho para o meio dos corredores, dando mais folga lateral e permitindo manter $0.30\text{ m/s}$ sem abrandamentos nem recuperações, atingindo o melhor tempo total ($162.8\text{ s}$).
+\end{itemize}
+
+\subsection{E3 --- Rodas vs EKF (Observer e Active) com Deriva (\texttt{wheel\_drift})}
+
+Para testar a robustez do EKF, repetimos a rota nos três modos com o perfil \texttt{wheel\_drift} ($+3\%$ de erro na velocidade linear das rodas, viés angular de $+0.03\text{ rad/s}$ em movimento e ruído extra). Em paralelo, o \texttt{fusion\_record} gravou $155\text{ s}$ de dados ($\approx 7750$ amostras a $50\text{ Hz}$) comparando as estimativas com o \texttt{/ground\_truth/odom} (Tabelas~\ref{tab:e3_nav} e~\ref{tab:e3_rmse}; Figuras~\ref{fig:e3_traj} e~\ref{fig:e3_err}). Como a gravação terminou aos $155\text{ s}$ e a rota demorou cerca de $181$--$186\text{ s}$, o gráfico da trajetória termina já durante o troço WP3 $\to$ WP4.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Desempenho da rota na experiência E3 sob o perfil \texttt{wheel\_drift}.}
+\label{tab:e3_nav}
 \begin{tabular}{llcccccc}
-\hline
-\textbf{Ensaio} & \textbf{Estimador Avaliado} & \textbf{WP1--WP4 (s)} & \textbf{Resultado Rota} & \textbf{RMSE Pos.} & \textbf{RMSE Yaw} & \textbf{Erro Final Pos.} & \textbf{Erro Final Yaw} \\
-\hline
-\texttt{E3a\_wheel\_only}  & Rodas (\texttt{/odom}) & 42.4 / 49.9 / 17.2 / 148.2* & \textbf{3/4 (\texttt{TIMEOUT})} & --- & --- & --- & --- \\
-\hline
-\texttt{E3b\_observer\_ekf} & Rodas (\texttt{/wheel/odom}) & 45.4 / 50.0 / & \texttt{4/4 SUCCEEDED} & 17.033 m & 2.0276 rad & 30.852 m & $-1.6170$ rad \\
-\texttt{E3b\_observer\_ekf} & EKF Obs. (\texttt{/odometry/filtered}) & 17.3 / 68.4 & (\textbf{181.1 s}) & \textbf{0.161 m} & \textbf{0.00284 rad} & \textbf{0.174 m} & $+0.00289$ rad \\
-\hline
-\texttt{E3c\_active\_ekf}   & Rodas (\texttt{/wheel/odom}) & 50.3 / 48.6 / & \texttt{4/4 SUCCEEDED} & 17.422 m & 2.0142 rad & 29.279 m & $-1.7246$ rad \\
-\texttt{E3c\_active\_ekf}   & EKF Ativo (\texttt{/odom} + TF) & 17.1 / 70.3 & (\textbf{186.3 s}) & \textbf{0.158 m} & \textbf{0.00291 rad} & \textbf{0.095 m} & $-0.00414$ rad \\
-\hline
-\end{tabular}%
-}
+\toprule
+\textbf{Ensaio} & \textbf{Modo de Odometria} & \textbf{WP1 (s)} & \textbf{WP2 (s)} & \textbf{WP3 (s)} & \textbf{WP4 (s)} & \textbf{Total (s)} & \textbf{Resultado} \\
+\midrule
+\texttt{E3a\_wheel\_only}  & Apenas rodas (\texttt{/odom}) & 42.4 & 49.9 & 17.2 & 148.2 & 257.7 & \textbf{3/4 (WP4 TIMEOUT)} \\
+\texttt{E3b\_observer\_ekf} & Rodas + EKF observador & 45.4 & 50.0 & 17.3 & 68.4 & 181.1 & \texttt{4/4 SUCCEEDED} \\
+\texttt{E3c\_active\_ekf}   & EKF ativo (\texttt{/odom} + TF) & 50.3 & 48.6 & 17.1 & 70.3 & 186.3 & \texttt{4/4 SUCCEEDED} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Erros medidos pelo \texttt{fusion\_record} durante $155\text{ s}$ face ao \texttt{/ground\_truth/odom}.}
+\label{tab:e3_rmse}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Ensaio} & \textbf{Estimador Avaliado} & \textbf{RMSE Posição} & \textbf{RMSE Yaw} & \textbf{Erro Final Pos.} & \textbf{Erro Final Yaw} \\
+\midrule
+\texttt{E3b} & Rodas (\texttt{/wheel/odom}) & 17.033 m & 2.028 rad ($116.2^\circ$) & 30.852 m & $-1.617$ rad ($-92.6^\circ$) \\
+\texttt{E3b} & EKF Obs. (\texttt{/odometry/filtered}) & \textbf{0.161 m} & \textbf{0.00284 rad} ($0.16^\circ$) & \textbf{0.174 m} & $+0.00289$ rad \\
+\midrule
+\texttt{E3c} & Rodas (\texttt{/wheel/odom}) & 17.422 m & 2.014 rad ($115.4^\circ$) & 29.279 m & $-1.725$ rad ($-98.8^\circ$) \\
+\texttt{E3c} & EKF Ativo (\texttt{/odom}) & \textbf{0.158 m} & \textbf{0.00291 rad} ($0.17^\circ$) & \textbf{0.095 m} & $-0.00414$ rad \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{figure}[!htbp]
     \centering
-    \begin{minipage}[t]{0.42\textwidth}
+    \begin{minipage}[t]{0.44\textwidth}
         \centering
-        \includegraphics[width=\textwidth,height=4.8cm,keepaspectratio]{data/results/plots/e3_trajectories.png}
-        \vspace{-6pt}
-        \caption{\small Trajet\'{o}ria local SE(2) em \texttt{E3c}: Ground Truth vs Rodas vs EKF Ativo.}
+        \includegraphics[width=\textwidth]{data/results/plots/e3_trajectories.png}
+        \caption{Trajetória local em \texttt{E3c} ($155\text{ s}$): Ground Truth vs Rodas vs EKF Ativo.}
         \label{fig:e3_traj}
     \end{minipage}\hfill
-    \begin{minipage}[t]{0.56\textwidth}
+    \begin{minipage}[t]{0.53\textwidth}
         \centering
-        \includegraphics[width=\textwidth,height=4.8cm,keepaspectratio]{data/results/plots/e3_error_time_series.png}
-        \vspace{-6pt}
-        \caption{\small Evolu\c{c}\~{a}o temporal do erro de posi\c{c}\~{a}o e de orienta\c{c}\~{a}o (\textit{yaw}) ao longo de $155\text{ s}$.}
+        \includegraphics[width=\textwidth]{data/results/plots/e3_error_time_series.png}
+        \caption{Evolução do erro de posição e de orientação (escala logarítmica).}
         \label{fig:e3_err}
     \end{minipage}
-    \vspace{-6pt}
 \end{figure}
 
-\textbf{Interpreta\c{c}\~{a}o}:
-\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
-    \item Na odometria pura das rodas (\texttt{/wheel/odom}), o vi\'{e}s angular de $+0.03\text{ rad/s}$ faz o erro de \textit{yaw} crescer continuamente ($\text{RMSE} = 2.02\text{ rad} \approx 116^\circ$), encurvando a trajet\'{o}ria integrada (linha vermelha tracejada na Figura~\ref{fig:e3_traj}) at\'{e} acumular $\sim \mathbf{30\text{ m}}$ de erro de posi\c{c}\~{a}o. Embora o AMCL corrija periodicamente a transformada global $\texttt{map} \to \texttt{odom}$, o \texttt{local\_costmap} e o \texttt{controller\_server} operam no referencial \texttt{odom}; no ensaio \texttt{E3a\_wheel\_only}, a distor\c{c}\~{a}o r\'{a}pida entre atualiza\c{c}\~{o}es do AMCL degradou o controlo local no longo trajeto diagonal $\text{WP3} \to \text{WP4}$, levando ao \textit{timeout} aos $148.2\text{ s}$.
-    \item Com a fus\~{a}o EKF ($v_x, v_y$ das rodas + $\dot{\psi}$ do girosc\'{o}pio da IMU), o \textbf{RMSE de orienta\c{c}\~{a}o reduz-se em mais de $700\times$} (de $2.02\text{ rad}$ para $\mathbf{0.0029\text{ rad} \approx 0.17^\circ}$) e o \textbf{RMSE de posi\c{c}\~{a}o reduz-se em $108\times$} (de $17.422\text{ m}$ para $\mathbf{0.158\text{ m}}$). O ligeiro erro residual de posi\c{c}\~{a}o ($\sim 0.16\text{ m}$) deve-se exclusivamente ao erro de escala linear de $+3\%$ em $v_x$ das rodas, uma vez que a orienta\c{c}\~{a}o se mant\'{e}m praticamente coincidente com a verdade de terreno durante todo o percurso. No modo \textbf{Active EKF (\texttt{E3c})}, o erro final de posi\c{c}\~{a}o ap\'{o}s $155\text{ s}$ foi de apenas $\mathbf{0.095\text{ m}}$, fornecendo uma base local sem distor\c{c}\~{a}o ao \texttt{local\_costmap} e ao AMCL.
-\end{itemize}
+Com apenas a odometria das rodas, o viés angular de $+0.03\text{ rad/s}$ faz o ângulo estimado rodar continuamente (RMSE de $\approx 2.02\text{ rad} \approx 116^\circ$), curvando por completo o trajeto integrado (linha vermelha da Figura~\ref{fig:e3_traj}) até acumular cerca de $30\text{ m}$ de erro. Como o \texttt{local\_costmap} e o controlador usam o referencial \texttt{odom}, essa distorção entre atualizações do AMCL torna o controlo local instável: em \texttt{E3a} levou ao timeout no troço mais longo (WP4), enquanto em \texttt{E3b} o AMCL probabilístico ainda conseguiu ir corrigindo a tempo.
 
-\subsection{Experi\^{e}ncia E4 --- Cancelamento Deliberado em Movimento e Timeout com Paragem Segura}
+Quando fundimos a velocidade linear das rodas com o giroscópio da IMU no EKF, o erro de yaw cai mais de $700\times$ (para $\approx 0.0029\text{ rad} \approx 0.17^\circ$) e o erro de posição cai mais de $100\times$ (para $\approx 0.16\text{ m}$). O pequeno erro que sobra deve-se apenas ao erro de $+3\%$ na escala linear das rodas. Em \textbf{Active EKF (\texttt{E3c})}, o erro final após $155\text{ s}$ foi de apenas $0.095\text{ m}$, dando uma odometria limpa e estável ao Nav2 e ao AMCL.
+
+\subsection{E4 --- Cancelamento em Movimento e Timeout com Paragem Segura}
 
 \begin{table}[!htbp]
 \centering
-\small
-\caption{Evid\^{e}ncias de cancelamento e paragem f\'{i}sica registadas em \texttt{action\_result.json} na Experi\^{e}ncia E4.}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Registo de cancelamento e paragem em \texttt{action\_result.json} na experiência E4.}
 \label{tab:e4}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccc}
-\hline
-\textbf{Ensaio} & \textbf{Gatilho Testado} & \textbf{Estado Final} & \texttt{cancel\_resp} & \textbf{Vel. Antes $(v_x, \omega_z)$} & \textbf{Vel. Ap\'{o}s} & \texttt{stop\_verified} & \textbf{WPs Seguintes} \\
-\hline
-\texttt{E4a\_cancel\_in\_motion} & \texttt{--cancel-after 12.0} & \texttt{5 (CANCELED)} & \texttt{ERROR\_NONE (0)} & $(0.300\text{ m/s}, +0.022\text{ rad/s})$ & $(0.0, 0.0)$ & \texttt{true} ($0.46\text{ s}$) & N\~{a}o enviados (1/4) \\
-\texttt{E4b\_timeout\_and\_stop} & \texttt{--timeout 8.0}       & \texttt{5 (CANCELED)} & \texttt{ERROR\_NONE (0)} & $(0.300\text{ m/s}, -0.045\text{ rad/s})$ & $(0.0, 0.0)$ & \texttt{true} ($0.47\text{ s}$) & N\~{a}o enviados (1/4) \\
-\hline
-\end{tabular}%
-}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Ensaio} & \textbf{Condição} & \textbf{Estado / Resp.} & \textbf{Vel. Antes ($v_x,\omega_z$)} & \textbf{Vel. Após} & \textbf{Paragem} & \textbf{Rota} \\
+\midrule
+\texttt{E4a\_cancel\_in\_motion} & \texttt{-{}-cancel-after 12.0} & \texttt{CANCELED} / \texttt{ERROR\_NONE} & $(0.300,\; +0.022)$ & $(0.0,\; 0.0)$ & \texttt{true} ($0.48\text{ s}$) & Parou (0/4) \\
+\texttt{E4b\_timeout\_and\_stop} & \texttt{-{}-timeout 8.0}       & \texttt{CANCELED} / \texttt{ERROR\_NONE} & $(0.300,\; -0.045)$ & $(0.0,\; 0.0)$ & \texttt{true} ($0.46\text{ s}$) & Parou (0/4) \\
+\bottomrule
+\end{tabular}
 \end{table}
 
-\textbf{Interpreta\c{c}\~{a}o}: Na Tabela~\ref{tab:e4} comprova-se que, tanto sob cancelamento deliberado aos $12.0\text{ s}$ em pleno movimento (\texttt{E4a}) como sob \textit{timeout} curto aos $8.0\text{ s}$ (\texttt{E4b}), o m\'{e}todo \texttt{cancel\_and\_stop()} n\~{a}o se limitou a enviar um \texttt{Twist} isolado: primeiro cancelou a a\c{c}\~{a}o ativa no \texttt{bt\_navigator} (obtendo \texttt{return\_code = 0 (ERROR\_NONE)} e estado terminal \texttt{STATUS\_CANCELED = 5}), de seguida publicou ciclicamente \texttt{Twist} nulo em \texttt{/cmd\_vel} e verificou em \texttt{/odom} a imobiliza\c{c}\~{a}o f\'{i}sica real do rob\^{o} (\texttt{stop\_verified: true} em $<0.5\text{ s}$), abortando o envio dos waypoints 2, 3 e 4.
+Em ambos os testes (Tabela~\ref{tab:e4}), o robô estava a mover-se a $0.30\text{ m/s}$ rumo ao WP1 quando o pedido foi interrompido. O método \texttt{cancel\_and\_stop()} cancelou primeiro a ação no \texttt{bt\_navigator} (recebendo \texttt{ERROR\_NONE} e estado final \texttt{CANCELED}), enviou comandos de velocidade nulos para \texttt{/cmd\_vel} e confirmou em \texttt{/odom} que o robô imobilizou em menos de $0.5\text{ s}$ ($0.48\text{ s}$ em E4a e $0.46\text{ s}$ em E4b). Nenhum dos waypoints seguintes (WP2 a WP4) foi enviado.
 
-\section{An\'{a}lise Cr\'{i}tica de Problemas Encontrados e Solu\c{c}\~{o}es Implementadas}
+\section{Problemas Encontrados e Como os Resolvemos}
 
-\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
-    \item \textbf{Paredes de Colis\~{a}o Invis\'{i}veis ao LiDAR 2D na Estante Esquerda (\texttt{aws\_robomaker\_warehouse\_ShelfF\_01})}:
-    Numa primeira itera\c{c}\~{a}o, colocaram-se os waypoints esquerdos em $x \approx -5.3\text{ m}$ (entre as duas filas de pilares da estante \texttt{ShelfF\_01}, que ocupa $x \in [-6.89, -4.79]\text{ m},\; y \in [-9.95, +8.10]\text{ m}$), pois essa faixa surge completamente livre no mapa SLAM. Contudo, sempre que o rob\^{o} subia de sul para norte por $x \approx -5.3\text{ m}$, ficava fisicamente retido em $y = -5.73\text{ m}$, enquanto as rodas patinavam e integravam avan\c{c}o em \texttt{/odom}, ``arrastando'' a pose do AMCL e desalinhando os feixes vermelhos do LiDAR no RViz. A an\'{a}lise direta aos ficheiros COLLADA do modelo revelou uma discrep\^{a}ncia entre a malha visual (\texttt{ShelfF\_01\_visual.dae}, usada pelo raytracing do \texttt{gpu\_lidar}) e a malha de colis\~{a}o (\texttt{ShelfF\_01\_collision.dae}, usada pelo motor f\'{i}sico do Gazebo): abaixo de $z = 1.64\text{ m}$ (plano do LiDAR em $z \approx 0.30\text{ m}$), a malha visual cont\'{e}m apenas os pilares verticais em $x = -6.89\text{ m}$ e $x = -4.79\text{ m}$, mas a malha de colis\~{a}o possui \textbf{5 paredes transversais s\'{o}lidas} ($x \in [-6.89, -4.79]\text{ m},\; z \in [0, 1.64]\text{ m}$) em $y \in \{-9.95, -5.48, -1.11, +3.38, +7.95\}\text{ m}$. A coloca\c{c}\~{a}o de \texttt{WP1} e \texttt{WP2} no corredor principal desimpedido a este da estante ($x = -3.50\text{ m}$) eliminou totalmente as colis\~{o}es invis\'{i}veis, mantendo o erro do AMCL face ao Ground Truth abaixo de $0.17\text{ m}$.
-    \item \textbf{Particularidades de Configura\c{c}\~{a}o do Nav2 em ROS~2 Jazzy}:
-    No \texttt{collision\_monitor} do ROS~2 Jazzy, o par\^{a}metro \texttt{PolygonStop.points} tem de ser declarado como \textit{string} formatada (\texttt{"[[0.50, 0.38], ...]"}) e n\~{a}o como lista num\'{e}rica YAML. Adicionalmente, o ficheiro padr\~{a}o \texttt{nav2\_bringup/launch/navigation\_launch.py} inclui o \texttt{docking\_server} na lista do \texttt{lifecycle\_manager\_navigation}, pelo que se adicionou uma sec\~{a}o m\'{i}nima v\'{a}lida (\texttt{SimpleChargingDock}) em \texttt{config/nav2.yaml} para permitir a ativa\c{c}\~{a}o limpa de todos os servidores geridos.
+\begin{enumerate}
+    \item \textbf{Paredes invisíveis ao LiDAR na estante esquerda (\texttt{ShelfF\_01})}: inicialmente colocámos os dois primeiros waypoints em $x \approx -5.3\text{ m}$, entre os pilares da estante esquerda ($x \in [-6.89, -4.79]\text{ m}$), porque essa zona aparecia totalmente livre no mapa SLAM. Ao testar, o robô ficava preso em $y = -5.73\text{ m}$ e as rodas patinavam, arrastando a odometria e desalinhando o scan no RViz. Ao abrir os ficheiros COLLADA da estante, descobrimos que a malha visual vista pelo LiDAR tem apenas os pilares externos, mas a malha de colisão física tem 5 paredes transversais sólidas até $1.64\text{ m}$ de altura. Movemos o WP1 e o WP2 para o corredor principal ao lado ($x = -3.50\text{ m}$), o que resolveu logo o problema.
+    \item \textbf{Detalhes de configuração no ROS~2 Jazzy}: no \texttt{collision\_monitor}, a lista de pontos do \texttt{PolygonStop} teve de ser escrita como uma string (\texttt{"[[0.50, 0.38], ...]"}) e não como lista YAML normal. Além disso, como o launch do \texttt{nav2\_bringup} no Jazzy tenta ativar o \texttt{docking\_server} automaticamente, incluímos uma configuração mínima para esse nó no \texttt{nav2.yaml} para o ciclo de vida arrancar sem erros.
 \end{enumerate}
 
 \end{document}
